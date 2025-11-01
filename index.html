@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird</title>
+  <style>
+    * {
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(to bottom, #70c5ce, #fff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      background: skyblue;
+      border: 2px solid #000;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Game settings
+    const gravity = 0.19793979;   // ðŸ‘ˆ Reduced gravity for slower fall
+    const jump = -4;        // Slightly softer jump
+    const pipeWidth = 60;
+    const pipeGap = 220;
+    let birdY = canvas.height / 2;
+    let birdVelocity = 0;
+    let pipes = [];
+    let score = 0;
+    let gameOver = false;
+
+    // Bird properties
+    const bird = {
+      x: 80,
+      y: birdY,
+      radius: 15,
+      color: "yellow"
+    };
+
+    // Jump or restart
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space") birdVelocity = jump;
+      if (gameOver && e.code === "Space") resetGame();
+    });
+
+    document.addEventListener("click", () => {
+      if (gameOver) resetGame();
+      else birdVelocity = jump;
+    });
+
+    // Reset game
+    function resetGame() {
+      bird.y = canvas.height / 2;
+      birdVelocity = 0;
+      pipes = [];
+      score = 0;
+      gameOver = false;
+      loop();
+    }
+
+    // Create pipes
+    function createPipe() {
+      const topHeight = Math.random() * (canvas.height - pipeGap - 100) + 20;
+      pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: topHeight + pipeGap
+      });
+    }
+
+    // Draw everything
+    function draw() {
+      ctx.fillStyle = "#70c5ce";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Bird
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.fillStyle = bird.color;
+      ctx.fill();
+
+      // Pipes
+      ctx.fillStyle = "green";
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.top);
+        ctx.fillRect(pipe.x, pipe.bottom, pipeWidth, canvas.height - pipe.bottom);
+      });
+
+      // Score
+      ctx.fillStyle = "black";
+      ctx.font = "24px Arial";
+      ctx.fillText("Score: " + score, 10, 30);
+    }
+
+    // Update game
+    function update() {
+      birdVelocity += gravity;
+      bird.y += birdVelocity;
+
+      // Create new pipes
+      if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 200) {
+        createPipe();
+      }
+
+      // Move pipes
+      pipes.forEach(pipe => {
+        pipe.x -= 3;
+      });
+
+      // Remove old pipes
+      if (pipes[0].x + pipeWidth < 0) {
+        pipes.shift();
+        score++;
+      }
+
+      // Collision detection
+      pipes.forEach(pipe => {
+        if (
+          bird.x + bird.radius > pipe.x &&
+          bird.x - bird.radius < pipe.x + pipeWidth &&
+          (bird.y - bird.radius < pipe.top || bird.y + bird.radius > pipe.bottom)
+        ) {
+          gameOver = true;
+        }
+      });
+
+      // Ceiling or ground collision
+      if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+        gameOver = true;
+      }
+    }
+
+    // Main loop
+    function loop() {
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "36px Arial";
+        ctx.fillText("Game Over", 110, 250);
+        ctx.font = "24px Arial";
+        ctx.fillText("Score: " + score, 160, 300);
+        ctx.fillText("Click or Press Space to Restart", 40, 350);
+        return;
+      }
+
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
